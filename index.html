@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LLM Leaderboard — Июнь 2026</title>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0a0a0f; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #1f2937; }
+    ::-webkit-scrollbar-thumb { background: #374151; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+const { useState } = React;
+
+const models = [
+  // S+ tier
+  { name:"Claude Opus 4.8", org:"Anthropic", type:"closed", tier:"S+", aa:61, params:"—", active:"—", strengths:"#1 AA Index. GDPval-AA Elo 1890. SWE-Bench 87.6%+. Adaptive Reasoning. Лидер по всем основным бенчмаркам.", local40:"—", localNote:"Закрытая модель — только API.", price:"~$15 / $75", platform:"https://claude.ai", license:"Proprietary", cat:["general","coding","agentic"], released:"22 май 2026" },
+  { name:"GPT-5.5", org:"OpenAI", type:"closed", tier:"S+", aa:60, params:"—", active:"—", strengths:"AA Index 60. SWE-Bench 88.7%. Terminal-Bench 2.0 #1 (82.7%). 1M контекст. 72% меньше токенов vs GPT-5.4.", local40:"—", localNote:"Закрытая модель — только API.", price:"~$10 / $30", platform:"https://platform.openai.com", license:"Proprietary", cat:["general","coding"], released:"22 апр 2026" },
+  // S tier
+  { name:"Claude Opus 4.7", org:"Anthropic", type:"closed", tier:"S", aa:57, params:"—", active:"—", strengths:"AA Index 57. SWE-Bench Pro #1 закрытые (64.3%). Code Arena Elo 1565. 1M контекст. Лидер agentic workflow.", local40:"—", localNote:"Закрытая модель — только API.", price:"$5 / $25", platform:"https://claude.ai", license:"Proprietary", cat:["coding","agentic"], released:"8 апр 2026" },
+  { name:"Gemini 3.1 Pro Preview", org:"Google", type:"closed", tier:"S", aa:57, params:"—", active:"—", strengths:"AA Index 57. GPQA Diamond #1 (94.3%). Terminal-Bench 2.0: 68.5%. 1M контекст. Лучший по научному reasoning.", local40:"—", localNote:"Закрытая модель — только API.", price:"$2 / $12", platform:"https://ai.google.dev", license:"Proprietary", cat:["reasoning","general"], released:"апр 2026" },
+  { name:"MiniMax-M3 🆕", org:"MiniMax", type:"open", tier:"S", aa:55, params:"—", active:"~10–15B", strengths:"#1 open-source (AA 55). SWE-Bench Pro 59%, Terminal-Bench 2.1 66%, BrowseComp 83.5 (выше GPT-5.5). Первая open-weight с 1M контекстом + мультимодальность + фронтир кодинг. MSA sparse attention.", local40:"❌ Нет", localNote:"Архитектура не раскрыта. Веса обещаны (ещё не вышли). Пока только API.", price:"$0.60 / $2.40\n($0.30/$1.20 промо)", platform:"https://www.minimax.io", license:"MIT (TBD)", cat:["coding","agentic","multimodal"], released:"1 июн 2026" },
+  // A+ tier
+  { name:"Kimi K2.6", org:"Moonshot AI", type:"open", tier:"A+", aa:54, params:"1.1T", active:"32B", strengths:"AA 54 — #2 open-source. SWE-Bench Pro 58.6%, Terminal-Bench 66.7%. Agent Swarm: 300 суб-агентов, 4000 шагов. Нативная мультимодальность. 256K контекст.", local40:"❌ Нет", localNote:"1.1T — MLX Smart Quant ~150GB на Mac Studio M3 Ultra. Производственно: 8×H100.", price:"$0.95 / $4.00", platform:"https://www.kimi.com", license:"Modified MIT", cat:["agentic","coding","multimodal"], released:"20 апр 2026" },
+  { name:"MiMo-V2.5-Pro", org:"Xiaomi", type:"open", tier:"A+", aa:54, params:"1.02T", active:"42B", strengths:"AA 54 — #2 open-source (tie). SWE-Bench 78%. Лидер по Non-Hallucination Rate (обгоняет Grok 4.3). 256K контекст. MoE. MIT.", local40:"❌ Нет", localNote:"1.02T — мульти-GPU кластер, 8×H100 минимум.", price:"Открытые веса / API TBD", platform:"https://huggingface.co/XiaomiMiMo", license:"MIT", cat:["reasoning","coding"], released:"апр–май 2026" },
+  { name:"Grok 4.3 (high)", org:"xAI", type:"closed", tier:"A+", aa:53, params:"—", active:"—", strengths:"AA 53. GDPval-AA Elo 1500 (+321 vs Grok 4.20). τ²-Bench 98%. 1M контекст + native video. CaseLaw v2, CorpFin #1. Снизил цены на 37-58%.", local40:"—", localNote:"Закрытая модель — только API.", price:"$1.25 / $5.00", platform:"https://grok.com", license:"Proprietary", cat:["general","agentic"], released:"29 апр 2026" },
+  { name:"Muse Spark", org:"Meta", type:"closed", tier:"A+", aa:52, params:"—", active:"—", strengths:"AA 52. Первая проприетарная модель Meta. 3B пользователей. Многошаговые кросс-инструментальные workflow. Интеграция в Meta-экосистему.", local40:"—", localNote:"Закрытая модель Meta — только API.", price:"N/A", platform:"https://ai.meta.com", license:"Proprietary", cat:["general","agentic"], released:"2 апр 2026" },
+  { name:"Claude Sonnet 4.6", org:"Anthropic", type:"closed", tier:"A+", aa:52, params:"—", active:"—", strengths:"AA 52. SWE-Bench 79.6%. Лучший баланс цена/качество от Anthropic. Быстрый. Идеал для ежедневного кодинга.", local40:"—", localNote:"Закрытая модель — только API.", price:"$3 / $15", platform:"https://claude.ai", license:"Proprietary", cat:["coding","general"], released:"май 2026" },
+  { name:"DeepSeek V4 Pro", org:"DeepSeek", type:"open", tier:"A+", aa:52, params:"1.6T", active:"49B", strengths:"Крупнейшая open-weight (1.6T). GDPval-AA Elo 1554 — #1 среди открытых! AIME 2026: 95.2%. SWE-Bench Pro 55.4%. MIT.", local40:"❌ Нет", localNote:"1.6T — крупнейшая open-weight модель. Только GPU кластер.", price:"$0.50 / $2.00", platform:"https://platform.deepseek.com", license:"MIT", cat:["reasoning","general"], released:"23 апр 2026" },
+  // A tier
+  { name:"GLM-5.1", org:"Zhipu AI (Z.AI)", type:"open", tier:"A", aa:51, params:"~800B", active:"~45B", strengths:"SWE-Bench Pro 70% — первый open-source, возглавивший этот бенчмарк! Code Arena Elo 1534. τ²-Bench 98%. 8-часовые автономные инженерные задачи. MIT.", local40:"❌ Нет", localNote:"~800B — мульти-GPU кластер. vLLM/SGLang совместимость.", price:"~$0.71 / $3.57", platform:"https://chat.z.ai", license:"MIT", cat:["coding","agentic"], released:"1 апр 2026" },
+  { name:"Qwen3.7 Max", org:"Alibaba (Qwen)", type:"closed", tier:"A", aa:51, params:"—", active:"—", strengths:"Новейший флагман Qwen (май 2026). Thinking/non-thinking режимы. 100+ языков. 256K контекст. Математика и код. AA ~51 (оценка).", local40:"—", localNote:"API-only Alibaba Cloud.", price:"~$0.70 / $2.20", platform:"https://qwenlm.github.io", license:"Proprietary API", cat:["general","reasoning"], released:"19 май 2026" },
+  { name:"Nemotron 3 Ultra 🆕", org:"NVIDIA", type:"open", tier:"A", aa:48, params:"550B", active:"55B", strengths:"Лучшая американская open-weight (AA 48). 300+ TPS на GB200. 5× TPS vs Kimi K2.6. MMLU Pro 79%. US-compliance. OpenMDW лицензия.", local40:"❌ Нет", localNote:"550B — требует NVIDIA GB200 NVL72. 300+ TPS только на Blackwell.", price:"Открытые веса (OpenMDW)", platform:"https://developer.nvidia.com/nemotron", license:"OpenMDW", cat:["general","coding","reasoning"], released:"1 июн 2026" },
+  { name:"Gemini 3.5 Flash", org:"Google", type:"closed", tier:"A", aa:47, params:"—", active:"—", strengths:"AA ~47. Speed/intelligence баланс Google. Дешёвый и быстрый. 1M контекст. Мультимодальность. Лучший cost-per-token в своём тире.", local40:"—", localNote:"Закрытая модель — только API.", price:"~$0.15 / $0.60", platform:"https://ai.google.dev", license:"Proprietary", cat:["general","speed"], released:"18 май 2026" },
+  // B+ tier
+  { name:"DeepSeek V4 Flash", org:"DeepSeek", type:"open", tier:"B+", aa:43, params:"284B", active:"13B", strengths:"Дешевле любого западного конкурента: $0.14/$0.28. 1M контекст. Хороший SWE-Bench. Для высоконагруженных бюджетных сервисов. MIT.", local40:"❌ Нет", localNote:"284B — Q4 ~142GB. Нет в 40GB VRAM.", price:"$0.14 / $0.28", platform:"https://platform.deepseek.com", license:"MIT", cat:["coding","speed"], released:"23 апр 2026" },
+  { name:"Mistral Medium 3.5", org:"Mistral AI", type:"open", tier:"B+", aa:40, params:"128B", active:"128B (dense)", strengths:"Dense 128B. SWE-Bench 77.6%. 256K контекст. Vibe remote agents (GitHub/Linear/Jira/Sentry). MIT. Европейская мультиязычность.", local40:"❌ Нет", localNote:"128B dense — Q4 ~64GB. Нет в 40GB VRAM. Q3 — потери качества.", price:"~$0.40 / $1.20", platform:"https://console.mistral.ai", license:"MIT", cat:["coding","general","agentic"], released:"23 апр 2026" },
+  // B tier
+  { name:"Gemma 4 31B", org:"Google DeepMind", type:"open", tier:"B", aa:35, params:"31B", active:"31B (dense)", strengths:"Единственная модель в списке для ≤40GB! Dense 31B. Мультимодальность (текст+фото+видео). 256K контекст. Из технологий Gemini 3. Apache 2.0.", local40:"✅ Да", localNote:"31B dense — Q4 ~16GB. Отлично на RTX 4090/A6000 40GB. Полное качество без потерь.", price:"Бесплатно (Apache 2.0)", platform:"https://huggingface.co/google/gemma-4-31b", license:"Apache 2.0", cat:["general","multimodal","local"], released:"2 апр 2026" },
+];
+
+const themes = {
+  dark: {
+    bg:"#0a0a0f", text:"#e5e7eb", tp:"#fff", ts:"#9ca3af", tm:"#6b7280", td:"#4b5563", tf:"#374151",
+    card:"#111118", border:"#1f2937", newBg:"rgba(234,179,8,0.05)",
+    expand:"rgba(17,17,27,0.9)", frBg:"rgba(88,28,135,0.15)", frBd:"rgba(139,92,246,0.3)",
+    filt:"#1f2937", filtA:"#2563eb", bar:"#1f2937", barDiv:"#374151",
+    g:"#4ade80", r:"#f87171", y:"#facc15", b:"#60a5fa", p:"#c4b5fd", m:"#34d399", barTxt:"#000",
+    openBadge:{ bg:"rgba(34,197,94,0.15)", t:"#4ade80", bd:"#22c55e" },
+    closedBadge:{ bg:"rgba(156,163,175,0.15)", t:"#9ca3af", bd:"#6b7280" },
+    tSp:{ bg:"rgba(147,51,234,0.25)", t:"#d8b4fe", bd:"#a855f7" },
+    tS:{ bg:"rgba(234,179,8,0.2)", t:"#fde68a", bd:"#eab308" },
+    tAp:{ bg:"rgba(59,130,246,0.2)", t:"#93c5fd", bd:"#3b82f6" },
+    tA:{ bg:"rgba(34,197,94,0.2)", t:"#86efac", bd:"#22c55e" },
+    tBp:{ bg:"rgba(249,115,22,0.2)", t:"#fdba74", bd:"#f97316" },
+    tB:{ bg:"rgba(107,114,128,0.2)", t:"#d1d5db", bd:"#9ca3af" },
+  },
+  light: {
+    bg:"#f3f4f6", text:"#374151", tp:"#111827", ts:"#6b7280", tm:"#9ca3af", td:"#b0b8c4", tf:"#d1d5db",
+    card:"#fff", border:"#e5e7eb", newBg:"rgba(234,179,8,0.08)",
+    expand:"#f9fafb", frBg:"rgba(139,92,246,0.05)", frBd:"rgba(139,92,246,0.2)",
+    filt:"#e5e7eb", filtA:"#2563eb", bar:"#e5e7eb", barDiv:"#d1d5db",
+    g:"#16a34a", r:"#dc2626", y:"#a16207", b:"#2563eb", p:"#7c3aed", m:"#059669", barTxt:"#fff",
+    openBadge:{ bg:"rgba(22,163,74,0.1)", t:"#15803d", bd:"#22c55e" },
+    closedBadge:{ bg:"rgba(107,114,128,0.1)", t:"#6b7280", bd:"#9ca3af" },
+    tSp:{ bg:"rgba(147,51,234,0.12)", t:"#7c3aed", bd:"#a855f7" },
+    tS:{ bg:"rgba(234,179,8,0.12)", t:"#92400e", bd:"#d97706" },
+    tAp:{ bg:"rgba(59,130,246,0.1)", t:"#1d4ed8", bd:"#3b82f6" },
+    tA:{ bg:"rgba(34,197,94,0.1)", t:"#15803d", bd:"#22c55e" },
+    tBp:{ bg:"rgba(249,115,22,0.1)", t:"#c2410c", bd:"#f97316" },
+    tB:{ bg:"rgba(107,114,128,0.1)", t:"#4b5563", bd:"#9ca3af" },
+  }
+};
+
+const catLabels = { all:"Все", open:"Open weights", closed:"Закрытые", coding:"Код", agentic:"Агенты", reasoning:"Reasoning", local:"≤40GB локально" };
+
+function LLMTable() {
+  const [filter, setFilter] = useState("all");
+  const [expanded, setExpanded] = useState(null);
+  const [isDark, setIsDark] = useState(true);
+  const c = isDark ? themes.dark : themes.light;
+
+  const filtered = models.filter(m => {
+    if (filter === "all") return true;
+    if (filter === "open") return m.type === "open";
+    if (filter === "closed") return m.type === "closed";
+    if (filter === "local") return m.local40.startsWith("✅");
+    return m.cat.includes(filter);
+  });
+
+  const getTier = (t) => ({ "S+":c.tSp, S:c.tS, "A+":c.tAp, A:c.tA, "B+":c.tBp, B:c.tB }[t] || c.tB);
+
+  const Badge = ({ label, style }) => (
+    <span style={{ background:style.bg, color:style.t, border:`1px solid ${style.bd}`, padding:"2px 7px", borderRadius:6, fontSize:11, fontWeight:700, whiteSpace:"nowrap" }}>{label}</span>
+  );
+
+  const aaBarColor = (aa) => {
+    if (aa >= 58) return "#a855f7";
+    if (aa >= 54) return "#eab308";
+    if (aa >= 51) return "#3b82f6";
+    if (aa >= 47) return "#22c55e";
+    if (aa >= 40) return "#f97316";
+    return "#6b7280";
+  };
+
+  const barModels = [...models].sort((a,b) => b.aa - a.aa);
+
+  return (
+    <div style={{ minHeight:"100vh", background:c.bg, color:c.text, padding:16, fontFamily:"system-ui,-apple-system,sans-serif", transition:"all 0.3s" }}>
+      <div style={{ maxWidth:1240, margin:"0 auto" }}>
+
+        {/* Header */}
+        <div style={{ display:"flex", alignItems:"flex-start", justifyContent:"space-between", marginBottom:4, flexWrap:"wrap", gap:8 }}>
+          <div>
+            <h1 style={{ fontSize:20, fontWeight:800, color:c.tp, margin:0 }}>🏆 LLM Leaderboard — Июнь 2026</h1>
+            <p style={{ color:c.ts, fontSize:12, margin:"3px 0 0" }}>18 моделей · Artificial Analysis Intelligence Index v4 · Обновлено 09.06.2026</p>
+          </div>
+          <button onClick={() => setIsDark(!isDark)} style={{ padding:"6px 14px", borderRadius:20, fontSize:12, cursor:"pointer", border:`1px solid ${c.border}`, background:c.card, color:c.tp, fontWeight:600 }}>
+            {isDark ? "☀️ Светлая" : "🌙 Тёмная"}
+          </button>
+        </div>
+
+        {/* Filters */}
+        <div style={{ display:"flex", flexWrap:"wrap", gap:5, margin:"12px 0" }}>
+          {Object.entries(catLabels).map(([k,v]) => (
+            <button key={k} onClick={() => setFilter(k)} style={{ padding:"4px 11px", borderRadius:14, fontSize:11, fontWeight:500, cursor:"pointer", border:"none", background:filter===k ? c.filtA : c.filt, color:filter===k ? "#fff" : c.ts, transition:"all 0.2s" }}>{v}</button>
+          ))}
+        </div>
+
+        {/* Table */}
+        <div style={{ overflowX:"auto" }}>
+          <table style={{ width:"100%", fontSize:12, borderCollapse:"separate", borderSpacing:0 }}>
+            <thead>
+              <tr style={{ background:c.card, color:c.ts, fontSize:11 }}>
+                {["Tier","Модель","Тип","Параметры","AA","Сильные стороны","≤40GB","Цена (in/out /M tok)","Лицензия",""].map((h,i) => (
+                  <th key={i} style={{ padding:"7px 6px", textAlign: (i===4||i===6||i===9) ? "center" : "left", borderRadius: i===0 ? "8px 0 0 0" : i===9 ? "0 8px 0 0" : 0, borderBottom:`1px solid ${c.border}`, whiteSpace:"nowrap" }}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((m, i) => {
+                const ts = getTier(m.tier);
+                const ob = m.type === "open" ? c.openBadge : c.closedBadge;
+                const isNew = m.name.includes("🆕");
+                return (
+                  <React.Fragment key={m.name}>
+                    <tr onClick={() => setExpanded(expanded===i ? null : i)}
+                      style={{ borderBottom:`1px solid ${c.border}`, cursor:"pointer", background: isNew ? c.newBg : "transparent", transition:"background 0.15s" }}
+                      onMouseEnter={e => e.currentTarget.style.background = isDark ? "rgba(255,255,255,0.025)" : "rgba(0,0,0,0.02)"}
+                      onMouseLeave={e => e.currentTarget.style.background = isNew ? c.newBg : "transparent"}
+                    >
+                      <td style={{ padding:"8px 6px", whiteSpace:"nowrap" }}><Badge label={m.tier} style={ts} /></td>
+                      <td style={{ padding:"8px 6px" }}>
+                        <div style={{ fontWeight:700, color:c.tp, fontSize:12, whiteSpace:"nowrap" }}>{m.name}</div>
+                        <div style={{ fontSize:10, color:c.tm }}>{m.org} · {m.released}</div>
+                      </td>
+                      <td style={{ padding:"8px 6px" }}><Badge label={m.type==="open" ? "Open" : "Closed"} style={ob} /></td>
+                      <td style={{ padding:"8px 6px" }}>
+                        {m.params === "—" ? <span style={{ color:c.tm, fontSize:11 }}>—</span> : <>
+                          <div style={{ fontSize:11 }}><span style={{ color:c.ts }}>Всего: </span><span style={{ color:c.tp, fontFamily:"monospace" }}>{m.params}</span></div>
+                          <div style={{ fontSize:11 }}><span style={{ color:c.ts }}>Актив: </span><span style={{ color:c.g, fontFamily:"monospace", fontWeight:600 }}>{m.active}</span></div>
+                        </>}
+                      </td>
+                      <td style={{ padding:"8px 6px", textAlign:"center" }}>
+                        <div style={{ display:"inline-flex", flexDirection:"column", alignItems:"center", gap:2 }}>
+                          <span style={{ fontWeight:800, fontSize:14, color:aaBarColor(m.aa) }}>{m.aa}</span>
+                          <div style={{ width:32, height:4, background:c.bar, borderRadius:4, overflow:"hidden" }}>
+                            <div style={{ width:`${(m.aa/65)*100}%`, height:"100%", background:aaBarColor(m.aa), borderRadius:4 }} />
+                          </div>
+                        </div>
+                      </td>
+                      <td style={{ padding:"8px 6px", fontSize:11, color:c.text, maxWidth:260 }}>{m.strengths}</td>
+                      <td style={{ padding:"8px 6px", textAlign:"center" }}>
+                        {m.local40 === "—" ? <span style={{ fontSize:12, color:c.tm }}>—</span>
+                          : <span style={{ fontSize:13, color:m.local40.startsWith("✅") ? c.g : m.local40.startsWith("⚠") ? c.y : c.r }}>{m.local40}</span>}
+                      </td>
+                      <td style={{ padding:"8px 6px" }}><span style={{ fontSize:11, fontFamily:"monospace", color:c.m, whiteSpace:"pre-line" }}>{m.price}</span></td>
+                      <td style={{ padding:"8px 6px", fontSize:11, color:c.ts, whiteSpace:"nowrap" }}>{m.license}</td>
+                      <td style={{ padding:"8px 6px", textAlign:"center" }}>
+                        <a href={m.platform} target="_blank" rel="noopener noreferrer" style={{ color:c.b, textDecoration:"none", fontSize:14 }} onClick={e => e.stopPropagation()}>🔗</a>
+                      </td>
+                    </tr>
+                    {expanded === i && (
+                      <tr style={{ background:c.expand }}>
+                        <td colSpan={10} style={{ padding:"8px 14px" }}>
+                          <div style={{ fontSize:11, color:c.text }}>
+                            <span style={{ color:c.tm, fontWeight:600 }}>💻 Локальный запуск: </span>{m.localNote}
+                          </div>
+                          <div style={{ fontSize:11, color:c.td, marginTop:4 }}>
+                            <span style={{ color:c.tm, fontWeight:600 }}>🏷 Категории: </span>{m.cat.join(" · ")}
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </React.Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Bar chart */}
+        <div style={{ marginTop:16, background:c.card, borderRadius:10, padding:14, border:`1px solid ${c.border}` }}>
+          <h3 style={{ fontSize:13, fontWeight:700, color:c.tp, marginBottom:10 }}>📊 Artificial Analysis Intelligence Index — все 18 моделей</h3>
+          <div style={{ display:"flex", flexDirection:"column", gap:5 }}>
+            {barModels.map(m => (
+              <div key={m.name} style={{ display:"flex", alignItems:"center", gap:8 }}>
+                <div style={{ width:160, flexShrink:0, textAlign:"right", display:"flex", alignItems:"center", justifyContent:"flex-end", gap:5 }}>
+                  <span style={{ fontSize:10, color: m.type==="open" ? c.g : c.ts }}>{m.type==="open" ? "⬡" : "⬤"}</span>
+                  <span style={{ fontSize:10, color:c.ts, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{m.name.replace(" 🆕","")}</span>
+                </div>
+                <div style={{ flex:1, background:c.bar, borderRadius:6, height:16, overflow:"hidden" }}>
+                  <div style={{ width:`${(m.aa/65)*100}%`, background: m.aa >= 55 ? aaBarColor(m.aa) : m.type==="open" ? aaBarColor(m.aa) : isDark ? "rgba(156,163,175,0.6)" : "rgba(156,163,175,0.8)", height:"100%", borderRadius:6, display:"flex", alignItems:"center", justifyContent:"flex-end", paddingRight:5 }}>
+                    <span style={{ fontSize:9, fontWeight:800, color: isDark ? "#000" : "#fff" }}>{m.aa}{m.aa < 50 ? "*" : ""}</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div style={{ marginTop:8, display:"flex", gap:14, fontSize:10, color:c.td }}>
+            <span>⬡ = Open weights</span>
+            <span>⬤ = Закрытая</span>
+            <span>* = приблизительная оценка</span>
+          </div>
+          <p style={{ fontSize:10, color:c.td, marginTop:4 }}>Источник: Artificial Analysis Intelligence Index v4 (GDPval-AA, τ²-Bench, Terminal-Bench Hard, SciCode, AA-LCR, AA-Omniscience, IFBench, HLE, GPQA Diamond, CritPt). Оценки &lt;50 — приблизительные.</p>
+        </div>
+
+        <p style={{ marginTop:10, fontSize:10, color:c.tf, textAlign:"center" }}>
+          Данные на 09.06.2026. Цены — API напрямую от провайдера (in/out за 1M токенов). Кликни строку → детали локального запуска и категории.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+
+ReactDOM.createRoot(document.getElementById("root")).render(<LLMTable />);
+  </script>
+</body>
+</html>
